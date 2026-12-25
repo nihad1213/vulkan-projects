@@ -1,32 +1,35 @@
-
 CXX = g++
-
-CXXFLAGS = -std=c++17 -Wall -Wextra -I/usr/include
+CXXFLAGS = -std=c++17 -Wall -Wextra
 LDFLAGS = -lglfw -lvulkan
 
 TARGET = vulkan_app
+SRC = src/main.cpp
 
-SRC_DIR = src
-BUILD_DIR = build
+SHADER_COMPILER = glslc
 
-SOURCES = $(wildcard $(SRC_DIR)/*.cpp)
-OBJECTS = $(patsubst $(SRC_DIR)/%.cpp,$(BUILD_DIR)/%.o,$(SOURCES))
+VERT_SHADER = shaders/triangle.vert
+FRAG_SHADER = shaders/triangle.frag
 
-all: $(TARGET)
+VERT_SPV = shaders/triangle.vert.spv
+FRAG_SPV = shaders/triangle.frag.spv
 
-$(TARGET): $(OBJECTS)
-	$(CXX) $(OBJECTS) -o $@ $(LDFLAGS)
+all: shaders $(TARGET)
 
-$(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp
-	mkdir -p $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+shaders: $(VERT_SPV) $(FRAG_SPV)
 
-run: $(TARGET)
+$(VERT_SPV): $(VERT_SHADER)
+	$(SHADER_COMPILER) $< -o $@
+
+$(FRAG_SPV): $(FRAG_SHADER)
+	$(SHADER_COMPILER) $< -o $@
+
+$(TARGET): $(SRC)
+	$(CXX) $(CXXFLAGS) $< -o $@ $(LDFLAGS)
+
+run: all
 	./$(TARGET)
 
 clean:
-	rm -rf $(BUILD_DIR) $(TARGET)
+	rm -f $(TARGET) $(VERT_SPV) $(FRAG_SPV)
 
-rebuild: clean all
-
-.PHONY: all run clean rebuild
+.PHONY: all shaders run clean
